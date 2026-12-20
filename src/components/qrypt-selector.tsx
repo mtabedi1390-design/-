@@ -88,6 +88,83 @@ function AuditRow({ label, children, wide = false }: { label: string; children: 
   );
 }
 
+function ParameterGroup({ index, title, children }: { index: string; title: string; children: React.ReactNode }) {
+  return (
+    <section className="parameter-group">
+      <h3 className="parameter-group-title">
+        <span>{index}</span>
+        {title}
+      </h3>
+      <dl className="audit-grid">{children}</dl>
+    </section>
+  );
+}
+
+function ScientificParameterMatrix({ itemCount, interfaceKind }: { itemCount: string; interfaceKind: "cloud" | "appliance" }) {
+  const count = BigInt(itemCount);
+  const sampleSpace = 1n << 128n;
+  const remainder = sampleSpace % count;
+  const threshold = sampleSpace - remainder;
+  const acceptedValuesPerOutcome = sampleSpace / count;
+  const rejectionProbability = Number(remainder) / Number(sampleSpace);
+  const sourceBlockBytes = interfaceKind === "cloud" ? 1024 : 16;
+  const sourceRequest = interfaceKind === "cloud"
+    ? "GET api-eus.qrypt.com/api/v1/quantum-entropy?size=1"
+    : "POST configured Appliance endpoint · block_size=16 · block_count=1";
+  const rejectionSummary = remainder === 0n
+    ? "0 · sample space divides evenly"
+    : `${remainder.toString()} / 2¹²⁸ ≈ ${rejectionProbability.toExponential(6)}`;
+
+  return (
+    <section className="parameter-matrix" aria-label="Scientific parameter matrix">
+      <div className="parameter-matrix-heading">
+        <span className="parameter-matrix-kicker">SYSTEM CHARACTERISATION · 01—04</span>
+        <span className="parameter-matrix-status"><i /> MATHEMATICAL SPECIFICATION</span>
+      </div>
+
+      <ParameterGroup index="01" title="Entropy acquisition">
+        <AuditRow label="Provider">Qrypt · {interfaceKind === "cloud" ? "Hosted cloud EaaS" : "Quantum Entropy Appliance"}</AuditRow>
+        <AuditRow label="Request profile" wide>{sourceRequest}</AuditRow>
+        <AuditRow label="Provider block size">{sourceBlockBytes.toLocaleString("en-US")} bytes per response</AuditRow>
+        <AuditRow label="Candidate acquisition">One fresh provider response per sample</AuditRow>
+        <AuditRow label="Entropy consumed">16 bytes · 128 bits per candidate</AuditRow>
+        <AuditRow label="Cloud remainder">{interfaceKind === "cloud" ? "1,008 bytes discarded per response" : "No additional bytes requested"}</AuditRow>
+      </ParameterGroup>
+
+      <ParameterGroup index="02" title="Integer construction">
+        <AuditRow label="Input encoding">Unsigned 128-bit integer</AuditRow>
+        <AuditRow label="Byte order">Big-endian</AuditRow>
+        <AuditRow label="Conversion" wide>R = int.from_bytes(B[0:16], "big", signed=False)</AuditRow>
+        <AuditRow label="Sample-space cardinality" wide> M = 2¹²⁸ = {sampleSpace.toString()}</AuditRow>
+        <AuditRow label="Raw integer domain" wide>0 ≤ R ≤ 2¹²⁸ − 1</AuditRow>
+      </ParameterGroup>
+
+      <ParameterGroup index="03" title="Discrete uniform mapping">
+        <AuditRow label="Eligible outcomes">N = {count.toString()} · indices 1 through {count.toString()}</AuditRow>
+        <AuditRow label="Acceptance threshold" wide>L = ⌊2¹²⁸ / N⌋ × N = {threshold.toString()}</AuditRow>
+        <AuditRow label="Accepted interval" wide>0 ≤ R &lt; L</AuditRow>
+        <AuditRow label="Rejection interval" wide>L ≤ R &lt; 2¹²⁸</AuditRow>
+        <AuditRow label="Rejected residue classes">2¹²⁸ mod N = {remainder.toString()}</AuditRow>
+        <AuditRow label="Per-sample rejection probability" wide>{rejectionSummary}</AuditRow>
+        <AuditRow label="Accepted preimages per outcome" wide>⌊2¹²⁸ / N⌋ = {acceptedValuesPerOutcome.toString()}</AuditRow>
+        <AuditRow label="Final mapping" wide>index = (R mod N) + 1</AuditRow>
+        <AuditRow label="Modulo-reduction bias">0 · removed by rejection sampling</AuditRow>
+        <AuditRow label="Conditional outcome probability">Exactly 1 / {count.toString()} if each 128-bit input is uniform</AuditRow>
+      </ParameterGroup>
+
+      <ParameterGroup index="04" title="Validation, assurance & limits">
+        <AuditRow label="Transport validation">HTTPS · HTTP status · JSON schema · strict Base64</AuditRow>
+        <AuditRow label="Length validation">{sourceBlockBytes.toLocaleString("en-US")} decoded bytes per provider response</AuditRow>
+        <AuditRow label="Rejection handling">Discard the candidate and request fresh provider entropy</AuditRow>
+        <AuditRow label="Maximum consecutive attempts">8 · fail closed if exhausted</AuditRow>
+        <AuditRow label="Local fallback">Disabled · no substitute random source</AuditRow>
+        <AuditRow label="Entropy-width interpretation" wide>128 bits is the consumed sample width; it is not an independent measurement or proof of the provider stream’s min-entropy.</AuditRow>
+        <AuditRow label="Trust boundary" wide>Successful API validation confirms provider response and schema integrity, not independent certification of the physical entropy source.</AuditRow>
+      </ParameterGroup>
+    </section>
+  );
+}
+
 export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel }: QryptSelectorProps) {
   const [requestState, setRequestState] = useState<RequestState>("idle");
   const [record, setRecord] = useState<SelectionRecordDTO | null>(null);
@@ -216,10 +293,13 @@ export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel
           <div className="title-block">
             <div className="persian-word" lang="fa" dir="rtl">حافظ</div>
             <h1 id="selection-title">The Hafez Selection</h1>
-            <p>One integer from 1 to {itemCount}, drawn from quantum uncertainty.</p>
+            <p>One uniformly mapped integer · 1–{itemCount} · Qrypt quantum entropy</p>
           </div>
 
           <div className={`medallion-wrap state-${requestState}`} aria-live="polite" aria-atomic="true">
+            <div className="quantum-field" aria-hidden="true">
+              <span /><span /><span /><span /><span /><span /><span /><span />
+            </div>
             <Medallion>
               {requestState === "success" && record ? (
                 <span
@@ -243,6 +323,12 @@ export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel
                 </div>
               )}
             </Medallion>
+          </div>
+
+          <div className="quantum-spec-strip" aria-label="Core selection parameters">
+            <span><i /> QRYPT EaaS</span>
+            <span>128-BIT SAMPLE</span>
+            <span>UNBIASED MAPPING</span>
           </div>
 
           <div className="action-area">
@@ -287,8 +373,8 @@ export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel
             >
               <span className="audit-shield"><GoldIcon name="shield" /></span>
               <span className="audit-heading">
-                <span>Selection record</span>
-                <small>Method, entropy &amp; audit details</small>
+                <span>Scientific parameter matrix</span>
+                <small>Entropy · probability · validation · audit</small>
               </span>
               <span className={`audit-status status-${requestState}`}>
                 {requestState === "success" ? "Qrypt output received" : requestState === "loading" ? "Request in progress" : requestState === "error" ? "No selection recorded" : "Method & audit"}
@@ -298,6 +384,8 @@ export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel
 
             <div id="selection-audit" className="audit-content" hidden={!auditOpen}>
               <OrnamentalDivider className="audit-divider" />
+              <ScientificParameterMatrix itemCount={itemCount} interfaceKind={interfaceKind} />
+              <div className="actual-record-heading">SESSION-SPECIFIC PROVIDER RECORD</div>
               {!record ? (
                 <div className="audit-empty">
                   <p>{loading ? "The record will appear only after Qrypt responds and a sample is accepted." : "No selection has been made in this session. The method below is used for every request."}</p>
@@ -346,6 +434,9 @@ export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel
       <footer className="artifact-footer">
         <span>LAPIS · TURQUOISE · GOLD</span>
         <OrnamentalDivider />
+        <a className="footer-ganjoor" href="https://ganjoor.net/hafez/ghazal" target="_blank" rel="noopener noreferrer" lang="fa" dir="rtl">
+          غزلیات حافظ در گنجور <span aria-hidden="true">↗</span>
+        </a>
         <span className="footer-assurance"><GoldIcon name="shield" /> NO LOCAL RANDOM FALLBACK</span>
       </footer>
     </div>

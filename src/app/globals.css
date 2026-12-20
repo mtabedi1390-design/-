@@ -400,3 +400,230 @@ radial-gradient(ellipse 55% 55% at 96% 96%, rgba(11, 60, 65, 0.2), transparent 7
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Quantum field: measured, restrained motion around the Qrypt selection core. */
+.medallion-wrap { isolation: isolate; }
+.medallion-wrap .medallion { position: relative; z-index: 1; }
+.quantum-field {
+  position: absolute;
+  z-index: 0;
+  inset: -8%;
+  overflow: visible;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.62;
+  filter: drop-shadow(0 0 12px rgba(48, 177, 184, 0.12));
+}
+.quantum-field::before,
+.quantum-field::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.quantum-field::before {
+  inset: 1.5%;
+  border: 1px solid rgba(93, 196, 194, 0.18);
+  background: conic-gradient(
+    from 16deg,
+    transparent 0deg 24deg,
+    rgba(73, 198, 194, 0.52) 28deg,
+    transparent 34deg 112deg,
+    rgba(216, 183, 108, 0.38) 118deg,
+    transparent 124deg 242deg,
+    rgba(73, 198, 194, 0.36) 250deg,
+    transparent 258deg 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 1.4px), #000 calc(100% - 0.8px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 1.4px), #000 calc(100% - 0.8px));
+  animation: quantumOrbit 72s linear infinite;
+}
+.quantum-field::after {
+  inset: 8%;
+  border: 1px dashed rgba(102, 188, 188, 0.14);
+  box-shadow: 0 0 28px rgba(25, 137, 148, 0.07), inset 0 0 28px rgba(25, 137, 148, 0.04);
+  animation: quantumBreath 8s ease-in-out infinite;
+}
+.quantum-field > span {
+  position: absolute;
+  z-index: 1;
+  width: 5px;
+  height: 5px;
+  border: 1px solid rgba(228, 205, 143, 0.9);
+  border-radius: 50%;
+  background: #54b9b4;
+  box-shadow: 0 0 7px rgba(79, 205, 198, 0.56), 0 0 17px rgba(79, 205, 198, 0.22);
+  animation: quantumPulse 4.8s ease-in-out infinite;
+}
+.quantum-field > span:nth-child(1) { top: 8%; left: 49%; }
+.quantum-field > span:nth-child(2) { top: 23%; right: 12%; animation-delay: -1.2s; }
+.quantum-field > span:nth-child(3) { top: 51%; right: 3%; width: 4px; height: 4px; animation-delay: -2.4s; }
+.quantum-field > span:nth-child(4) { right: 18%; bottom: 12%; animation-delay: -0.8s; }
+.quantum-field > span:nth-child(5) { bottom: 5%; left: 45%; width: 4px; height: 4px; animation-delay: -3.2s; }
+.quantum-field > span:nth-child(6) { bottom: 20%; left: 10%; animation-delay: -1.8s; }
+.quantum-field > span:nth-child(7) { top: 46%; left: 3%; width: 4px; height: 4px; animation-delay: -2.8s; }
+.quantum-field > span:nth-child(8) { top: 17%; left: 17%; animation-delay: -0.4s; }
+.state-loading .quantum-field { opacity: 0.95; }
+.state-loading .quantum-field::before { animation-duration: 5s; }
+.state-loading .quantum-field::after { border-color: rgba(99, 211, 205, 0.34); animation-duration: 2.2s; }
+.state-success .quantum-field { opacity: 0.86; }
+.state-success .quantum-field > span { background: #e2c77e; box-shadow: 0 0 10px rgba(236, 212, 143, 0.8), 0 0 24px rgba(65, 195, 190, 0.3); }
+.state-success .selected-number { filter: drop-shadow(0 0 15px rgba(89, 205, 194, 0.19)); }
+
+.quantum-spec-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  margin: -2px 0 5px;
+}
+.quantum-spec-strip > span {
+  display: inline-flex;
+  min-height: 23px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: 1px solid rgba(96, 167, 166, 0.18);
+  color: #a7c3bd;
+  background: linear-gradient(180deg, rgba(14, 63, 76, 0.38), rgba(4, 25, 39, 0.55));
+  font-size: 7px;
+  letter-spacing: 0.15em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.025);
+}
+.quantum-spec-strip > span:first-child { border-color: rgba(212, 178, 104, 0.28); color: #d3b873; }
+.quantum-spec-strip i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #61c2b9;
+  box-shadow: 0 0 8px rgba(97, 194, 185, 0.72);
+}
+
+.parameter-matrix {
+  margin: 0 0 17px;
+  padding: 14px 15px 9px;
+  border: 1px solid rgba(86, 165, 165, 0.22);
+  background:
+    linear-gradient(135deg, rgba(9, 48, 63, 0.2), transparent 42%),
+    rgba(2, 15, 26, 0.52);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.025), 0 8px 26px rgba(0,0,0,0.12);
+}
+.parameter-matrix-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid rgba(201, 167, 94, 0.13);
+}
+.parameter-matrix-kicker {
+  color: #d0b475;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+.parameter-matrix-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #6faeaa;
+  font-size: 7px;
+  letter-spacing: 0.11em;
+}
+.parameter-matrix-status i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #60b8ad;
+  box-shadow: 0 0 8px rgba(96,184,173,0.55);
+}
+.parameter-group { padding-top: 12px; }
+.parameter-group + .parameter-group { margin-top: 8px; border-top: 1px solid rgba(201,167,94,0.09); }
+.parameter-group-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 1px;
+  color: #e2d2a8;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+}
+.parameter-group-title > span {
+  display: inline-grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border: 1px solid rgba(206, 173, 104, 0.38);
+  border-radius: 50%;
+  color: #67b7b0;
+  font-family: var(--font-sans), sans-serif;
+  font-size: 7px;
+  letter-spacing: 0.05em;
+}
+.parameter-group .audit-grid { column-gap: 22px; }
+.parameter-group .audit-row { padding: 8px 0; }
+.parameter-group .audit-row dd { color: #cbd6d0; font-size: 10px; }
+.parameter-group .audit-row-wide dd { color: #d5c9a9; font-size: 9.5px; }
+.actual-record-heading {
+  margin: 0 0 5px;
+  padding-top: 3px;
+  color: #bba06a;
+  font-size: 7px;
+  letter-spacing: 0.16em;
+}
+.footer-ganjoor {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid rgba(199, 166, 94, 0.2);
+  color: #d6bd80;
+  background: rgba(8, 41, 54, 0.42);
+  font-family: Tahoma, "Noto Naskh Arabic", serif;
+  font-size: 10px;
+  letter-spacing: 0;
+  text-decoration: none;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+.footer-ganjoor:hover {
+  color: #f3dfa4;
+  border-color: rgba(231, 202, 130, 0.52);
+  background: rgba(17, 74, 81, 0.56);
+  transform: translateY(-1px);
+}
+.footer-ganjoor > span { color: #71bcb5; font-family: var(--font-sans), sans-serif; font-size: 11px; }
+
+@keyframes quantumOrbit { to { transform: rotate(360deg); } }
+@keyframes quantumBreath {
+  0%, 100% { opacity: 0.32; transform: scale(0.992); }
+  50% { opacity: 0.8; transform: scale(1.012); }
+}
+@keyframes quantumPulse {
+  0%, 100% { opacity: 0.35; transform: scale(0.78); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@media (max-width: 760px) {
+  .quantum-spec-strip { gap: 5px; margin-top: 1px; }
+  .quantum-spec-strip > span { min-height: 21px; padding: 3px 7px; font-size: 6px; }
+  .parameter-matrix { padding: 11px 10px 7px; }
+  .parameter-group .audit-grid { grid-template-columns: 1fr; }
+  .parameter-group .audit-row-wide { grid-column: auto; }
+  .artifact-footer {
+    min-height: 66px;
+    flex-basis: auto;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 10px 13px;
+  }
+  .footer-ganjoor { padding: 5px 10px; }
+  .footer-assurance { font-size: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quantum-field::before,
+  .quantum-field::after,
+  .quantum-field > span { animation: none !important; }
+}
