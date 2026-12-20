@@ -145,7 +145,7 @@ test("stops at the controlled rejection limit without returning a number", async
 
 test("rejects short entropy blocks and invalid attempt limits", async () => {
   const shortProvider = simulatedQrypt([new Uint8Array(15)]);
-  await assert.rejects(() => selectUniform(shortProvider, 495n), /fewer than 16 bytes/);
+  await assert.rejects(() => selectUniform(shortProvider, 495n), /fewer bytes than the configured candidate width/);
   const validProvider = simulatedQrypt([new Uint8Array(16)]);
   await assert.rejects(() => selectUniform(validProvider, 495n, 0), /attempt limit/);
 });
