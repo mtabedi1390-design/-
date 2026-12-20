@@ -31,28 +31,32 @@ export async function POST() {
       auditPersisted: false,
     };
 
-    try {
-      await db.insert(selections).values({
-        selectedValue: record.value,
-        itemCount: record.itemCount,
-        providerName: record.providerName,
-        interfaceName: record.interfaceName,
-        requestedAt: new Date(record.requestTimestamp),
-        completedAt: new Date(record.completedTimestamp),
-        totalBytesReceived: record.totalBytesReceived,
-        bytesConsumed: record.bytesConsumed,
-        bytesDiscarded: record.bytesDiscarded,
-        entropyBits: record.entropyBits,
-        algorithm: record.algorithm,
-        rejectionCount: record.rejectionCount,
-        requestCount: record.requestCount,
-        genuineProviderOutput: record.genuineProviderOutput,
-      });
-      record.auditPersisted = true;
-    } catch {
-      // A valid provider result remains valid even if its optional local audit
-      // record cannot be written. The response states this explicitly.
-      console.error("The selection succeeded, but its local audit record could not be saved.");
+    // Persistent audit storage is optional. A valid Qrypt selection remains
+    // available when DATABASE_URL is not configured.
+    if (db) {
+      try {
+        await db.insert(selections).values({
+          selectedValue: record.value,
+          itemCount: record.itemCount,
+          providerName: record.providerName,
+          interfaceName: record.interfaceName,
+          requestedAt: new Date(record.requestTimestamp),
+          completedAt: new Date(record.completedTimestamp),
+          totalBytesReceived: record.totalBytesReceived,
+          bytesConsumed: record.bytesConsumed,
+          bytesDiscarded: record.bytesDiscarded,
+          entropyBits: record.entropyBits,
+          algorithm: record.algorithm,
+          rejectionCount: record.rejectionCount,
+          requestCount: record.requestCount,
+          genuineProviderOutput: record.genuineProviderOutput,
+        });
+        record.auditPersisted = true;
+      } catch {
+        // A valid provider result remains valid even if its optional local audit
+        // record cannot be written. The response states this explicitly.
+        console.error("The selection succeeded, but its optional audit record could not be saved.");
+      }
     }
 
     return Response.json(record, {
