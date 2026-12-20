@@ -120,7 +120,7 @@ function throwForStatus(response: Response, kind: QryptInterface): void {
   };
   throw new QryptError(
     messages[response.status] ?? `${service} returned HTTP ${response.status}. No local fallback was used.`,
-    response.status === 401 || response.status === 403 ? 401 : 502,
+    response.status === 401 ? 401 : response.status === 403 ? 403 : 502,
   );
 }
 

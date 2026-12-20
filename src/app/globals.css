@@ -387,3 +387,16 @@ radial-gradient(ellipse 55% 55% at 96% 96%, rgba(11, 60, 65, 0.2), transparent 7
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
   .medallion-rotor { animation: none; }
 }
+
+
+/* Respect the visitor's motion preference without removing any functionality. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

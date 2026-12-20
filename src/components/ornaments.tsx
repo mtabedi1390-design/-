@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 
 export function BrandSeal({ className = "" }: { className?: string }) {
   return (
@@ -14,10 +14,11 @@ export function BrandSeal({ className = "" }: { className?: string }) {
 }
 
 function CornerFiligree() {
+  const gradientId = `corner-gold-${useId().replace(/:/g, "")}`;
   return (
     <svg viewBox="0 0 380 380" fill="none" aria-hidden="true">
       <defs>
-        <linearGradient id="corner-gold" x1="30" y1="20" x2="340" y2="350" gradientUnits="userSpaceOnUse">
+        <linearGradient id={gradientId} x1="30" y1="20" x2="340" y2="350" gradientUnits="userSpaceOnUse">
           <stop stopColor="#7c5624" />
           <stop offset="0.28" stopColor="#e2c77e" />
           <stop offset="0.5" stopColor="#9b742f" />
@@ -25,7 +26,7 @@ function CornerFiligree() {
           <stop offset="1" stopColor="#6e4a1d" />
         </linearGradient>
       </defs>
-      <g stroke="url(#corner-gold)">
+      <g stroke={`url(#${gradientId})`}>
         <path d="M18 362V18h344" strokeWidth="1.2" />
         <path d="M27 350V27h323" strokeWidth="0.45" opacity="0.65" />
         <path d="M42 308V42h266" strokeWidth="0.65" opacity="0.55" />
@@ -43,7 +44,7 @@ function CornerFiligree() {
         <path d="M208 184C236 184 252 200 252 224C252 244 236 256 220 250M184 208C184 236 200 252 224 252C244 252 256 236 250 220" strokeWidth="0.75" />
         <path d="M280 58C280 92 266 108 240 108M58 280C92 280 108 266 108 240" strokeWidth="0.55" opacity="0.65" />
       </g>
-      <g fill="url(#corner-gold)">
+      <g fill={`url(#${gradientId})`}>
         <path d="M42 32l5 10-5 10-5-10 5-10ZM32 42l10 5-10 5-10-5 10-5Z" />
         <path d="M112 102c12-14 26-12 30 0-12 12-24 12-30 0ZM102 112c14-12 26-12 30 0-12 12-24 12-30 0Z" opacity="0.85" />
         <circle cx="142" cy="142" r="4" />
@@ -66,11 +67,12 @@ function CornerFiligree() {
 }
 
 export function MinakariBackground() {
+  const patternId = `minakari-tile-${useId().replace(/:/g, "")}`;
   return (
     <div className="minakari-field" aria-hidden="true">
       <svg className="minakari-pattern" width="100%" height="100%">
         <defs>
-          <pattern id="minakari-tile" width="180" height="180" patternUnits="userSpaceOnUse">
+          <pattern id={patternId} width="180" height="180" patternUnits="userSpaceOnUse">
             <g fill="none" stroke="#c8a75d" strokeWidth="0.7">
               <path d="M90 18 103 57l39-15-15 39 39 9-39 9 15 39-39-15-13 39-13-39-39 15 15-39-39-9 39-9-15-39 39 15 13-39Z" opacity="0.42" />
               <circle cx="90" cy="90" r="41" opacity="0.35" />
@@ -88,7 +90,7 @@ export function MinakariBackground() {
             </g>
           </pattern>
         </defs>
-        <rect width="100%" height="100%" fill="url(#minakari-tile)" />
+        <rect width="100%" height="100%" fill={`url(#${patternId})`} />
       </svg>
       <div className="corner-filigree corner-tl"><CornerFiligree /></div>
       <div className="corner-filigree corner-tr"><CornerFiligree /></div>
@@ -99,12 +101,13 @@ export function MinakariBackground() {
 }
 
 export function Medallion({ children }: { children: ReactNode }) {
+  const svgId = `medallion-${useId().replace(/:/g, "")}`;
   const petals = Array.from({ length: 16 }, (_, index) => index);
   return (
     <div className="medallion" aria-hidden="false">
       <svg className="medallion-svg" viewBox="0 0 480 480" fill="none">
         <defs>
-          <linearGradient id="medallion-gold" x1="90" y1="52" x2="390" y2="430" gradientUnits="userSpaceOnUse">
+          <linearGradient id={`${svgId}-gold`} x1="90" y1="52" x2="390" y2="430" gradientUnits="userSpaceOnUse">
             <stop stopColor="#6f4818" />
             <stop offset="0.18" stopColor="#c49a4a" />
             <stop offset="0.36" stopColor="#f2dda0" />
@@ -113,52 +116,52 @@ export function Medallion({ children }: { children: ReactNode }) {
             <stop offset="0.86" stopColor="#8a5d22" />
             <stop offset="1" stopColor="#d8b667" />
           </linearGradient>
-          <radialGradient id="medallion-enamel" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(198 164) rotate(52) scale(310)">
+          <radialGradient id={`${svgId}-enamel`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(198 164) rotate(52) scale(310)">
             <stop stopColor="#1b5b68" />
             <stop offset="0.35" stopColor="#103e55" />
             <stop offset="0.72" stopColor="#0a263f" />
             <stop offset="1" stopColor="#051627" />
           </radialGradient>
-          <linearGradient id="petal-enamel" x1="240" y1="42" x2="240" y2="132" gradientUnits="userSpaceOnUse">
+          <linearGradient id={`${svgId}-petal-enamel`} x1="240" y1="42" x2="240" y2="132" gradientUnits="userSpaceOnUse">
             <stop stopColor="#1c6c70" />
             <stop offset="0.5" stopColor="#104252" />
             <stop offset="1" stopColor="#081e35" />
           </linearGradient>
-          <filter id="medallion-shadow" x="-30%" y="-30%" width="160%" height="170%">
+          <filter id={`${svgId}-shadow`} x="-30%" y="-30%" width="160%" height="170%">
             <feDropShadow dx="0" dy="14" stdDeviation="16" floodColor="#000814" floodOpacity="0.65" />
           </filter>
-          <filter id="soft-gold" x="-50%" y="-50%" width="200%" height="200%">
+          <filter id={`${svgId}-soft-gold`} x="-50%" y="-50%" width="200%" height="200%">
             <feGaussianBlur stdDeviation="3" result="blur" />
             <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
           </filter>
         </defs>
-        <g filter="url(#medallion-shadow)">
+        <g filter={`url(#${svgId}-shadow)`}>
           <g className="medallion-rotor">
             {petals.map((petal) => (
-              <ellipse key={petal} cx="240" cy="55" rx="31" ry="47" transform={`rotate(${petal * 22.5} 240 240)`} fill="url(#medallion-gold)" stroke="#f0d99a" strokeOpacity="0.45" strokeWidth="0.7" />
+              <ellipse key={petal} cx="240" cy="55" rx="31" ry="47" transform={`rotate(${petal * 22.5} 240 240)`} fill={`url(#${svgId}-gold)`} stroke="#f0d99a" strokeOpacity="0.45" strokeWidth="0.7" />
             ))}
             {petals.map((petal) => (
               <circle key={`dot-${petal}`} cx="240" cy="25" r="2.2" transform={`rotate(${petal * 22.5 + 11.25} 240 240)`} fill="#f3dfa4" />
             ))}
           </g>
-          <circle cx="240" cy="240" r="207" fill="url(#medallion-gold)" stroke="#f5dfa0" strokeWidth="1.2" />
+          <circle cx="240" cy="240" r="207" fill={`url(#${svgId}-gold)`} stroke="#f5dfa0" strokeWidth="1.2" />
           <circle cx="240" cy="240" r="199" fill="#071a2b" stroke="#6f4d1d" strokeWidth="2" />
           <circle cx="240" cy="240" r="193" stroke="#d7b76a" strokeWidth="0.8" strokeDasharray="1 5" />
           <g>
             {petals.map((petal) => (
               <g key={`petal-${petal}`} transform={`rotate(${petal * 22.5} 240 240)`}>
-                <path d="M240 42C259 62 263 88 240 116C217 88 221 62 240 42Z" fill={petal % 2 === 0 ? "url(#petal-enamel)" : "#0b2d49"} stroke="#c7a55a" strokeWidth="1" />
+                <path d="M240 42C259 62 263 88 240 116C217 88 221 62 240 42Z" fill={petal % 2 === 0 ? `url(#${svgId}-petal-enamel)` : "#0b2d49"} stroke="#c7a55a" strokeWidth="1" />
                 <path d="M240 53V103M240 70C250 66 254 59 255 52M240 70C230 66 226 59 225 52" stroke="#d9bc72" strokeWidth="0.65" opacity="0.75" />
                 <circle cx="240" cy="119" r="2.4" fill="#d9bc72" />
               </g>
             ))}
           </g>
           <path d="M240 126 257 197 323 157 283 223 354 240 283 257 323 323 257 283 240 354 223 283 157 323 197 257 126 240 197 223 157 157 223 197 240 126Z" stroke="#b9954e" strokeWidth="1" opacity="0.7" />
-          <circle cx="240" cy="240" r="148" fill="url(#medallion-gold)" stroke="#f0d58c" strokeWidth="1" />
-          <circle cx="240" cy="240" r="141" fill="url(#medallion-enamel)" stroke="#604519" strokeWidth="2" />
+          <circle cx="240" cy="240" r="148" fill={`url(#${svgId}-gold)`} stroke="#f0d58c" strokeWidth="1" />
+          <circle cx="240" cy="240" r="141" fill={`url(#${svgId}-enamel)`} stroke="#604519" strokeWidth="2" />
           <circle cx="240" cy="240" r="133" stroke="#d6b76b" strokeWidth="0.75" opacity="0.55" />
           <circle cx="240" cy="240" r="126" stroke="#d6b76b" strokeWidth="1" strokeDasharray="1 7" opacity="0.48" />
-          <path d="M240 103 248 122 240 141 232 122 240 103ZM240 339l8 19-8 19-8-19 8-19ZM103 240l19-8 19 8-19 8-19-8ZM339 240l19-8 19 8-19 8-19-8Z" fill="#d8ba70" filter="url(#soft-gold)" />
+          <path d="M240 103 248 122 240 141 232 122 240 103ZM240 339l8 19-8 19-8-19 8-19ZM103 240l19-8 19 8-19 8-19-8ZM339 240l19-8 19 8-19 8-19-8Z" fill="#d8ba70" filter={`url(#${svgId}-soft-gold)`} />
           <g fill="#1c7a7d" stroke="#e0c47c" strokeWidth="1.2">
             <circle cx="240" cy="42" r="6" /><circle cx="438" cy="240" r="6" /><circle cx="240" cy="438" r="6" /><circle cx="42" cy="240" r="6" />
           </g>
