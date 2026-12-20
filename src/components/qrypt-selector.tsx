@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import type { SelectionRecordDTO } from "@/lib/api-types";
 import { ALGORITHM } from "@/lib/selection";
 
@@ -344,7 +345,7 @@ function ScientificParameterMatrix({
       <ParameterGroup index="02" title={t.groups[1]}>
         <AuditRow label={l.encoding}>{sampleBits}-bit unsigned integer</AuditRow>
         <AuditRow label={l.endian}>Big-endian</AuditRow>
-        <AuditRow label={l.conversion} wide><span dir="ltr" className="technical-value">R = int.from_bytes(B[0:{sampleBytes}], "big", signed=False)</span></AuditRow>
+        <AuditRow label={l.conversion} wide><span dir="ltr" className="technical-value">R = int.from_bytes(B[0:{sampleBytes}], &quot;big&quot;, signed=False)</span></AuditRow>
         <AuditRow label={l.cardinality} wide><span dir="ltr" className="technical-value">M = 2^{sampleBits} = {sampleSpace.toString()}</span></AuditRow>
         <AuditRow label={l.domain} wide><span dir="ltr" className="technical-value">0 ≤ R ≤ 2^{sampleBits} − 1</span></AuditRow>
       </ParameterGroup>
@@ -385,26 +386,13 @@ export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const t: LocaleCopy = messages[locale];
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("qrypt-locale");
-      if (saved === "fa" || saved === "en") setLocale(saved);
-    } catch {
-      // The switch remains available for this session.
-    }
-    return () => {
-      if (copyTimer.current) clearTimeout(copyTimer.current);
-    };
+  useEffect(() => () => {
+    if (copyTimer.current) clearTimeout(copyTimer.current);
   }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === "fa" ? "rtl" : "ltr";
-    try {
-      window.localStorage.setItem("qrypt-locale", locale);
-    } catch {
-      // Private browsing may disable storage.
-    }
   }, [locale]);
 
   async function requestSelection() {
@@ -488,10 +476,10 @@ export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel
       <div className="ambient ambient-one" aria-hidden="true" />
       <div className="ambient ambient-two" aria-hidden="true" />
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Qrypt Hafez">
+        <Link className="brand" href="/" aria-label="Qrypt Hafez">
           <span className="brand-mark"><Icon name="spark" /></span>
           <span className="brand-type"><strong>QRYPT</strong><small>{t.brandSubtitle}</small></span>
-        </a>
+        </Link>
         <div className="topbar-actions">
           <span className="source-chip"><i />{t.source}</span>
           <button type="button" className="language-toggle" onClick={() => setLocale((current) => current === "fa" ? "en" : "fa")} aria-label={locale === "fa" ? "Switch to English" : "تغییر زبان به فارسی"}>
