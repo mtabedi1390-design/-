@@ -134,7 +134,7 @@ function ScientificParameterMatrix({ itemCount, interfaceKind }: { itemCount: st
       <ParameterGroup index="02" title="Integer construction">
         <AuditRow label="Input encoding">Unsigned 128-bit integer</AuditRow>
         <AuditRow label="Byte order">Big-endian</AuditRow>
-        <AuditRow label="Conversion" wide>R = int.from_bytes(B[0:16], "big", signed=False)</AuditRow>
+        <AuditRow label="Conversion" wide>R = int.from_bytes(B[0:16], &quot;big&quot;, signed=False)</AuditRow>
         <AuditRow label="Sample-space cardinality" wide> M = 2¹²⁸ = {sampleSpace.toString()}</AuditRow>
         <AuditRow label="Raw integer domain" wide>0 ≤ R ≤ 2¹²⁸ − 1</AuditRow>
       </ParameterGroup>
