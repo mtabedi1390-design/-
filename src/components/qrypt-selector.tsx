@@ -367,7 +367,7 @@ function ScientificParameterMatrix({
         <AuditRow label={l.retryLimit}>8 · fail closed</AuditRow>
         <AuditRow label={l.fallback}>Disabled</AuditRow>
         <AuditRow label={l.entropyInterpretation} wide>{sampleBits} bits is the candidate width; it is not an independent measurement of the source’s min-entropy.</AuditRow>
-        <AuditRow label={l.trust} wide>{t.sourceStatement}</AuditRow>
+        <AuditRow label={l.trust} wide>{t.labels.sourceStatement}</AuditRow>
       </ParameterGroup>
       <p className="matrix-note">{smallBlockMode ? t.labels.compactNote : t.labels.legacyNote}</p>
     </section>

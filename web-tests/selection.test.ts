@@ -158,3 +158,41 @@ test("never reports a quantum selection for an unverified or fallback source", a
   );
   assert.equal(fallback.calls, 0);
 });
+
+
+test("16-bit compact candidates map 495 outcomes without modulo bias", async () => {
+  const count = 495n;
+  const limit = acceptanceLimit(count, 16);
+  assert.equal(limit, 65340n);
+  assert.equal((1n << 16n) - limit, 196n);
+  assert.equal(mapAcceptedSample(0n, count, 16), 1n);
+  assert.equal(mapAcceptedSample(494n, count, 16), 495n);
+  assert.throws(() => mapAcceptedSample(65340n, count, 16), /rejection region/);
+
+  let calls = 0;
+  const provider: EntropyProvider & { readonly calls: number; readonly sampleBytes: number } = {
+    providerName: "Qrypt compact test provider",
+    interfaceName: "Mocked compact API",
+    sourceClassification: "qrypt",
+    sampleBytes: 2,
+    get calls() { return calls; },
+    async fetchBlock() {
+      const blocks = [
+        Uint8Array.from([0xff, 0xff]),
+        Uint8Array.from([0x01, 0xee]),
+      ];
+      const bytes = blocks[calls];
+      calls += 1;
+      if (!bytes) throw new Error("No test block remains.");
+      return { bytes };
+    },
+  };
+  const result = await selectUniform(provider, count);
+  assert.equal(result.value, 495n);
+  assert.equal(result.entropyBits, 16);
+  assert.equal(result.rejectionCount, 1);
+  assert.equal(result.requestCount, 2);
+  assert.equal(result.totalBytesReceived, 4);
+  assert.equal(result.bytesConsumed, 4);
+  assert.equal(result.bytesDiscarded, 0);
+});

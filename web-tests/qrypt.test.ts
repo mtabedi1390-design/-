@@ -163,3 +163,39 @@ test("missing credentials and invalid interface configuration fail closed", () =
   assert.throws(() => createQryptProvider({ QRYPT_INTERFACE: "appliance" }), /QRYPT_APPLIANCE_URL/);
   assert.throws(() => createQryptProvider({ ...cloudEnv, QRYPT_CLOUD_URL: "http://insecure.example" }), /require HTTPS/);
 });
+
+
+test("Developer Portal compact API requests two bytes with the separate API-key protocol", async () => {
+  let requestUrl = "";
+  let requestInit: RequestInit | undefined;
+  const entropy = Buffer.from([0x01, 0xee]).toString("base64");
+  const fetchMock: typeof fetch = async (input, init) => {
+    requestUrl = input.toString();
+    requestInit = init;
+    return jsonResponse({ entropy: [entropy] });
+  };
+
+  const provider = createQryptProvider({
+    QRYPT_INTERFACE: "cloud",
+    QRYPT_API_TOKEN: "test-portal-api-key",
+  }, fetchMock);
+
+  const block = await provider.fetchBlock();
+  const headers = new Headers(requestInit?.headers);
+  assert.equal(requestUrl, "https://eaas-aws.qrypt.com/api/v1/entropy");
+  assert.equal(requestInit?.method, "POST");
+  assert.deepEqual(JSON.parse(String(requestInit?.body)), { block_size: 2, block_count: 1 });
+  assert.equal(headers.get("x-api-key"), "test-portal-api-key");
+  assert.equal(headers.get("authorization"), null);
+  assert.equal(block.bytes.length, 2);
+  assert.equal(provider.sampleBytes, 2);
+});
+
+test("compact Developer Portal endpoint fails closed when the provider rejects the small block size", async () => {
+  const fetchMock: typeof fetch = async () => jsonResponse({ error: "unsupported block size" }, 400);
+  const provider = createQryptProvider({
+    QRYPT_INTERFACE: "cloud",
+    QRYPT_API_TOKEN: "test-portal-api-key",
+  }, fetchMock);
+  await assert.rejects(() => provider.fetchBlock(), /rejected the request format/);
+});
