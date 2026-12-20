@@ -6,7 +6,9 @@ import {
 } from "./selection";
 
 const CLOUD_BLOCK_BYTES = 1024;
+const COMPACT_SAMPLE_BYTES = 2;
 const DEFAULT_CLOUD_ENDPOINT = "https://api-eus.qrypt.com/api/v1/quantum-entropy";
+const DEFAULT_COMPACT_ENDPOINT = "https://eaas-aws.qrypt.com/api/v1/entropy";
 
 export type QryptInterface = "cloud" | "appliance";
 
@@ -23,8 +25,10 @@ export class QryptError extends Error {
 export interface QryptEnvironment {
   [key: string]: string | undefined;
   QRYPT_EAAS_TOKEN?: string;
+  QRYPT_API_TOKEN?: string;
   QRYPT_INTERFACE?: string;
   QRYPT_CLOUD_URL?: string;
+  QRYPT_SMALL_BLOCK_URL?: string;
   QRYPT_APPLIANCE_URL?: string;
   QRYPT_TIMEOUT_MS?: string;
 }
@@ -34,9 +38,11 @@ export interface PublicQryptConfig {
   interfaceLabel: string;
   credentialConfigured: boolean;
   applianceUrlConfigured: boolean;
+  smallBlockMode: boolean;
 }
 
-function interfaceLabel(value: QryptInterface): string {
+function interfaceLabel(value: QryptInterface, compact = false): string {
+  if (compact && value === "cloud") return "Qrypt Developer EaaS · compact 2-byte requests";
   return value === "cloud" ? "Hosted cloud EaaS REST API" : "Quantum Entropy Appliance API";
 }
 
@@ -58,12 +64,14 @@ function timeoutFrom(env: QryptEnvironment): number {
 }
 
 export function getPublicQryptConfig(env: QryptEnvironment = process.env): PublicQryptConfig {
-  const value = configuredInterface(env);
+  const kind = configuredInterface(env);
+  const smallBlockMode = kind === "cloud" && Boolean(env.QRYPT_API_TOKEN?.trim());
   return {
-    interface: value,
-    interfaceLabel: interfaceLabel(value),
-    credentialConfigured: value === "appliance" || Boolean(env.QRYPT_EAAS_TOKEN?.trim()),
+    interface: kind,
+    interfaceLabel: interfaceLabel(kind, smallBlockMode),
+    credentialConfigured: kind === "appliance" || Boolean(env.QRYPT_EAAS_TOKEN?.trim()) || smallBlockMode,
     applianceUrlConfigured: Boolean(env.QRYPT_APPLIANCE_URL?.trim()),
+    smallBlockMode,
   };
 }
 
@@ -111,17 +119,35 @@ function throwForStatus(response: Response, kind: QryptInterface): void {
   if (response.ok) return;
   const service = kind === "cloud" ? "Qrypt cloud EaaS" : "The Qrypt appliance";
   const messages: Record<number, string> = {
-    400: `${service} rejected the request format (400). Check the configured interface and endpoint.`,
-    401: `${service} rejected the credentials (401). Check the configured access token.`,
-    403: `${service} reported that the account entropy allotment has been reached (403).`,
-    429: `${service} rate limit was reached (429). Wait a moment before retrying.`,
-    500: `${service} encountered an internal error (500). No local fallback was used.`,
-    503: `${service} entropy supply is temporarily unavailable (503). Please retry shortly.`,
+    400: service + " rejected the request format (400). Check the configured interface and endpoint.",
+    401: service + " rejected the credentials (401). Check the configured access token.",
+    403: service + " reported that the account entropy allotment has been reached (403).",
+    429: service + " rate limit was reached (429). Wait a moment before retrying.",
+    500: service + " encountered an internal error (500). No local fallback was used.",
+    503: service + " entropy supply is temporarily unavailable (503). Please retry shortly.",
   };
   throw new QryptError(
-    messages[response.status] ?? `${service} returned HTTP ${response.status}. No local fallback was used.`,
+    messages[response.status] ?? service + " returned HTTP " + response.status + ". No local fallback was used.",
     response.status === 401 ? 401 : response.status === 403 ? 403 : 502,
   );
+}
+
+function readEntropyArray(body: unknown, expectedBytes: number, service: string): Uint8Array {
+  if (typeof body !== "object" || body === null) {
+    throw new QryptError(service + " returned an invalid response schema.");
+  }
+  const record = body as Record<string, unknown>;
+  if (!Array.isArray(record.entropy) || record.entropy.length !== 1 || typeof record.entropy[0] !== "string") {
+    throw new QryptError(service + " must return exactly one Base64 string in entropy.");
+  }
+  if (record.extensions !== undefined && !Array.isArray(record.extensions)) {
+    throw new QryptError(service + " returned an invalid extensions field.");
+  }
+  const bytes = decodeBase64Strict(record.entropy[0]);
+  if (bytes.length !== expectedBytes) {
+    throw new QryptError(service + " returned " + bytes.length + " bytes; exactly " + expectedBytes + " were expected.");
+  }
+  return bytes;
 }
 
 class CloudQryptProvider implements EntropyProvider {
@@ -145,7 +171,7 @@ class CloudQryptProvider implements EntropyProvider {
         method: "GET",
         headers: {
           Accept: "application/json",
-          Authorization: `Bearer ${this.token}`,
+          Authorization: "Bearer " + this.token,
         },
         cache: "no-store",
         signal: AbortSignal.timeout(this.timeoutMs),
@@ -164,9 +190,52 @@ class CloudQryptProvider implements EntropyProvider {
     }
     const bytes = decodeBase64Strict(record.random[0]);
     if (bytes.length !== CLOUD_BLOCK_BYTES) {
-      throw new QryptError(`Qrypt cloud returned ${bytes.length} bytes; exactly ${CLOUD_BLOCK_BYTES} were expected.`);
+      throw new QryptError("Qrypt cloud returned " + bytes.length + " bytes; exactly " + CLOUD_BLOCK_BYTES + " were expected.");
     }
     return { bytes };
+  }
+}
+
+/**
+ * The newer Developer Portal uses a separate API key and POST protocol.
+ * Keep it isolated from the older Bearer-token endpoint; do not silently fall
+ * back or mix credentials when a compact request is rejected.
+ */
+class CompactCloudQryptProvider implements EntropyProvider {
+  readonly providerName = "Qrypt Entropy-as-a-Service";
+  readonly interfaceName = interfaceLabel("cloud", true);
+  readonly sourceClassification = "qrypt" as const;
+  readonly sampleBytes = COMPACT_SAMPLE_BYTES;
+
+  constructor(
+    private readonly endpoint: URL,
+    private readonly apiToken: string,
+    private readonly timeoutMs: number,
+    private readonly fetchImpl: typeof fetch,
+  ) {}
+
+  async fetchBlock(): Promise<EntropyBlock> {
+    let response: Response;
+    try {
+      response = await this.fetchImpl(this.endpoint, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          "X-API-Key": this.apiToken,
+        },
+        body: JSON.stringify({ block_size: COMPACT_SAMPLE_BYTES, block_count: 1 }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch {
+      throw new QryptError("The compact Qrypt cloud request failed or timed out. No local fallback was used.");
+    }
+    throwForStatus(response, "cloud");
+    const body = await parseJson(response);
+    return {
+      bytes: readEntropyArray(body, COMPACT_SAMPLE_BYTES, "Qrypt compact cloud EaaS"),
+    };
   }
 }
 
@@ -199,21 +268,7 @@ class ApplianceQryptProvider implements EntropyProvider {
     }
     throwForStatus(response, "appliance");
     const body = await parseJson(response);
-    if (typeof body !== "object" || body === null) {
-      throw new QryptError("The Qrypt appliance returned an invalid response schema.");
-    }
-    const record = body as Record<string, unknown>;
-    if (!Array.isArray(record.entropy) || record.entropy.length !== 1 || typeof record.entropy[0] !== "string") {
-      throw new QryptError("The Qrypt appliance must return exactly one Base64 string in entropy.");
-    }
-    if (record.extensions !== undefined && !Array.isArray(record.extensions)) {
-      throw new QryptError("The Qrypt appliance returned an invalid extensions field.");
-    }
-    const bytes = decodeBase64Strict(record.entropy[0]);
-    if (bytes.length !== ENTROPY_BYTES) {
-      throw new QryptError(`The Qrypt appliance returned ${bytes.length} bytes; exactly ${ENTROPY_BYTES} were expected.`);
-    }
-    return { bytes };
+    return { bytes: readEntropyArray(body, ENTROPY_BYTES, "The Qrypt appliance") };
   }
 }
 
@@ -224,9 +279,18 @@ export function createQryptProvider(
   const kind = configuredInterface(env);
   const timeoutMs = timeoutFrom(env);
   if (kind === "cloud") {
+    const apiToken = env.QRYPT_API_TOKEN?.trim();
+    if (apiToken) {
+      const endpoint = validateEndpoint(
+        env.QRYPT_SMALL_BLOCK_URL?.trim() || DEFAULT_COMPACT_ENDPOINT,
+        "cloud",
+      );
+      return new CompactCloudQryptProvider(endpoint, apiToken, timeoutMs, fetchImpl);
+    }
+
     const token = env.QRYPT_EAAS_TOKEN?.trim();
     if (!token) {
-      throw new QryptError("Qrypt is not configured. Add QRYPT_EAAS_TOKEN to your local .env file, then restart the application.", 503);
+      throw new QryptError("Qrypt is not configured. Add QRYPT_EAAS_TOKEN or QRYPT_API_TOKEN to your private environment.", 503);
     }
     const endpoint = validateEndpoint(env.QRYPT_CLOUD_URL?.trim() || DEFAULT_CLOUD_ENDPOINT, kind);
     return new CloudQryptProvider(endpoint, token, timeoutMs, fetchImpl);
@@ -236,8 +300,6 @@ export function createQryptProvider(
   if (!applianceUrl) {
     throw new QryptError("QRYPT_APPLIANCE_URL is required when QRYPT_INTERFACE=appliance.", 503);
   }
-  // The published appliance OpenAPI schema defines no authentication header.
-  // Deployment network controls and optional TLS are therefore left to the appliance.
   const endpoint = validateEndpoint(applianceUrl, kind);
   return new ApplianceQryptProvider(endpoint, timeoutMs, fetchImpl);
 }

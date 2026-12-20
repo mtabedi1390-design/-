@@ -19,6 +19,7 @@ export interface EntropyProvider {
   readonly providerName: string;
   readonly interfaceName: string;
   readonly sourceClassification: "qrypt" | "unverified";
+  readonly sampleBytes?: number;
   fetchBlock(): Promise<EntropyBlock>;
 }
 
@@ -69,9 +70,16 @@ export function parseItemCount(input: string | number | bigint): bigint {
   return value;
 }
 
-export function bytesToUint128(bytes: Uint8Array): bigint {
-  if (bytes.length !== ENTROPY_BYTES) {
-    throw new SelectionError(`Exactly ${ENTROPY_BYTES} bytes are required for a 128-bit sample.`);
+function candidateModulus(sampleBits: number): bigint {
+  if (!Number.isInteger(sampleBits) || sampleBits < 8 || sampleBits > 128 || sampleBits % 8 !== 0) {
+    throw new SelectionError("Candidate width must be a whole number of bytes from 8 to 128 bits.");
+  }
+  return 1n << BigInt(sampleBits);
+}
+
+export function bytesToUnsigned(bytes: Uint8Array): bigint {
+  if (bytes.length < 1 || bytes.length > ENTROPY_BYTES) {
+    throw new SelectionError("A candidate must contain between 1 and 16 bytes.");
   }
   let value = 0n;
   for (const byte of bytes) {
@@ -80,17 +88,29 @@ export function bytesToUint128(bytes: Uint8Array): bigint {
   return value;
 }
 
-export function acceptanceLimit(itemCount: bigint): bigint {
-  const n = parseItemCount(itemCount);
-  return (RANGE_MODULUS / n) * n;
+export function bytesToUint128(bytes: Uint8Array): bigint {
+  if (bytes.length !== ENTROPY_BYTES) {
+    throw new SelectionError("Exactly 16 bytes are required for a 128-bit sample.");
+  }
+  return bytesToUnsigned(bytes);
 }
 
-export function mapAcceptedSample(sample: bigint, itemCount: bigint): bigint {
+export function acceptanceLimit(itemCount: bigint, sampleBits = ENTROPY_BITS): bigint {
   const n = parseItemCount(itemCount);
-  if (sample < 0n || sample >= RANGE_MODULUS) {
-    throw new SelectionError("The sample is outside the unsigned 128-bit range.");
+  const modulus = candidateModulus(sampleBits);
+  if (n > modulus) {
+    throw new SelectionError("The candidate width is too small for the configured number of outcomes.");
   }
-  if (sample >= acceptanceLimit(n)) {
+  return (modulus / n) * n;
+}
+
+export function mapAcceptedSample(sample: bigint, itemCount: bigint, sampleBits = ENTROPY_BITS): bigint {
+  const n = parseItemCount(itemCount);
+  const modulus = candidateModulus(sampleBits);
+  if (sample < 0n || sample >= modulus) {
+    throw new SelectionError("The sample is outside the configured unsigned candidate range.");
+  }
+  if (sample >= acceptanceLimit(n, sampleBits)) {
     throw new SelectionError("The sample is in the rejection region.");
   }
   return (sample % n) + 1n;
@@ -109,7 +129,12 @@ export async function selectUniform(
     throw new SelectionError("The rejection attempt limit must be an integer from 1 to 64.");
   }
 
-  const limit = acceptanceLimit(itemCount);
+  const sampleBytes = provider.sampleBytes ?? ENTROPY_BYTES;
+  if (!Number.isInteger(sampleBytes) || sampleBytes < 1 || sampleBytes > ENTROPY_BYTES) {
+    throw new SelectionError("The provider candidate size must be an integer from 1 to 16 bytes.");
+  }
+  const sampleBits = sampleBytes * 8;
+  const limit = acceptanceLimit(itemCount, sampleBits);
   const requestTimestamp = new Date().toISOString();
   const attempts: SelectionAttempt[] = [];
   let totalBytesReceived = 0;
@@ -118,30 +143,30 @@ export async function selectUniform(
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     const block = await provider.fetchBlock();
-    if (block.bytes.length < ENTROPY_BYTES) {
-      throw new SelectionError("The entropy provider returned fewer than 16 bytes.");
+    if (block.bytes.length < sampleBytes) {
+      throw new SelectionError("The entropy provider returned fewer bytes than the configured candidate width.");
     }
 
-    // Cloud EaaS returns 1,024-byte blocks. Only the first 16 bytes of each
-    // fresh block are consumed; every remaining byte is explicitly discarded.
-    const sampleBytes = block.bytes.slice(0, ENTROPY_BYTES);
-    const sample = bytesToUint128(sampleBytes);
+    const candidateBytes = block.bytes.slice(0, sampleBytes);
+    const sample = bytesToUnsigned(candidateBytes);
     const rejected = sample >= limit;
-    const discarded = block.bytes.length - ENTROPY_BYTES;
+    const discarded = block.bytes.length - sampleBytes;
 
     totalBytesReceived += block.bytes.length;
-    bytesConsumed += ENTROPY_BYTES;
+    bytesConsumed += sampleBytes;
     bytesDiscarded += discarded;
     attempts.push({
       totalBytesReceived: block.bytes.length,
-      bytesConsumed: ENTROPY_BYTES,
+      bytesConsumed: sampleBytes,
       bytesDiscarded: discarded,
       rejected,
     });
 
     if (!rejected) {
+      const algorithm = sampleBits + "-bit big-endian rejection sampling: accept R < floor(2^" +
+        sampleBits + " / N) × N; index = (R mod N) + 1";
       return {
-        value: mapAcceptedSample(sample, itemCount),
+        value: mapAcceptedSample(sample, itemCount, sampleBits),
         itemCount,
         providerName: provider.providerName,
         interfaceName: provider.interfaceName,
@@ -150,8 +175,8 @@ export async function selectUniform(
         totalBytesReceived,
         bytesConsumed,
         bytesDiscarded,
-        entropyBits: ENTROPY_BITS,
-        algorithm: ALGORITHM,
+        entropyBits: sampleBits,
+        algorithm,
         rejectionCount: attempt,
         requestCount: attempts.length,
         attempts,
@@ -161,6 +186,6 @@ export async function selectUniform(
   }
 
   throw new SelectionError(
-    `The rejection limit (${maxAttempts}) was reached. No number was selected; please try again with fresh Qrypt entropy.`,
+    "The rejection limit (" + maxAttempts + ") was reached. No number was selected; please try again with fresh Qrypt entropy.",
   );
 }

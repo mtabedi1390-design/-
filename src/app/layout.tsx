@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, Noto_Naskh_Arabic, Vazirmatn } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
@@ -16,21 +16,35 @@ const sans = DM_Sans({
   display: "swap",
 });
 
+const persian = Vazirmatn({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-persian",
+  display: "swap",
+});
+
+const calligraphy = Noto_Naskh_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-calligraphy",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Qrypt · Quantum Hafez Number Selector",
-  description: "A Persian enamel-and-gold artifact for unbiased number selection with genuine Qrypt quantum entropy.",
+  title: "Qrypt · فال حافظ با آنتروپی کوانتومی",
+  description: "انتخاب یکنواخت شمارهٔ غزلی از دیوان حافظ با خروجی آنتروپی کوانتومی Qrypt.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#041421",
+  themeColor: "#07191c",
   colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="fa" dir="rtl" className={serif.variable + " " + sans.variable + " " + persian.variable + " " + calligraphy.variable}>
       <body>{children}</body>
     </html>
   );

@@ -10,8 +10,7 @@ export default function HomePage() {
   try {
     itemCount = parseItemCount(process.env.QRYPT_ITEM_COUNT ?? "495").toString();
   } catch {
-    // The request endpoint reports invalid configuration without selecting a
-    // number. The standard range remains visible on the idle artifact.
+    // The request endpoint reports invalid configuration without selecting a number.
   }
 
   return (
@@ -19,6 +18,7 @@ export default function HomePage() {
       itemCount={itemCount}
       interfaceKind={qrypt.interface}
       interfaceLabel={qrypt.interfaceLabel}
+      smallBlockMode={qrypt.smallBlockMode}
     />
   );
 }
