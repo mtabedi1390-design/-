@@ -72,7 +72,14 @@ index = (R mod N) + 1
 
 A rejected sample is never mapped. The app obtains a **fresh Qrypt block** and tries again, up to a controlled limit of eight attempts. It does not use `random`, `random.choice`, seeds, clocks, process IDs, timestamps, or interaction data as entropy. Timestamps are audit metadata only.
 
-## Scientific audit and security
+## Scientific audit, request protection, and security
+
+The public selection endpoint accepts only the application's same-origin action request. It checks the `Origin` / Fetch Metadata headers when present and requires the `X-Hafez-Action: select` request header, which blocks ordinary cross-site form submissions.
+
+A best-effort per-client limiter allows at most 10 selection requests per minute, with a 2-second minimum interval. It uses Vercel's edge-provided client-IP header and keeps only short-lived in-memory counters; it does not store IPs in the audit database. Because Vercel serverless instances do not share memory, this is an abuse-friction layer rather than a globally enforced quota. A high-traffic deployment should add a shared edge/KV limiter.
+
+The application also sends defensive response headers (MIME sniffing, framing, referrer, and permissions policies) and respects reduced-motion preferences.
+
 
 The expandable **Selection record** shows the provider, actual API interface, UTC timestamps, byte accounting, entropy size, algorithm, eligible outcomes, selected 1-based index, rejection count, and request count. A successful response means validated provider output and schema—not independent verification of the entropy source. No statistical test is claimed for an individual sample.
 
@@ -89,15 +96,15 @@ The expandable **Selection record** shows the provider, actual API interface, UT
 ### Native Python — deterministic mocked tests
 
 ```bash
-python -m pytest
+npm run test:python
 ```
 
 Tests cover big-endian conversion, acceptance limits, inclusive mapping, equal residue counts, fresh acquisition after rejection, byte accounting, malformed/empty responses, incorrect lengths, invalid credentials, network failures, and refusal of fallback sources.
 
-### Web core and transports — deterministic mocked tests
+### Web core, transports, and request guards — deterministic tests
 
 ```bash
-npx tsx --test web-tests/*.test.ts
+npm run test:web
 ```
 
 ### Optional real-service integration — explicit opt-in only

@@ -41,7 +41,15 @@ function isSelectionRecord(value: unknown): value is SelectionRecordDTO {
     typeof record.entropyBits !== "number" ||
     typeof record.rejectionCount !== "number" ||
     typeof record.requestCount !== "number" ||
-    typeof record.auditPersisted !== "boolean"
+    typeof record.auditPersisted !== "boolean" ||
+    !Number.isSafeInteger(record.totalBytesReceived) ||
+    !Number.isSafeInteger(record.bytesConsumed) ||
+    !Number.isSafeInteger(record.bytesDiscarded) ||
+    !Number.isSafeInteger(record.entropyBits) ||
+    !Number.isSafeInteger(record.rejectionCount) ||
+    !Number.isSafeInteger(record.requestCount) ||
+    record.requestCount < 1 ||
+    record.algorithm.trim().length === 0
   ) {
     return false;
   }
@@ -52,14 +60,15 @@ function isSelectionRecord(value: unknown): value is SelectionRecordDTO {
       selected >= 1n &&
       selected <= count &&
       record.totalBytesReceived >= 16 &&
-      record.bytesConsumed >= 16 &&
+      record.bytesConsumed === record.requestCount * 16 &&
       record.bytesDiscarded >= 0 &&
       record.totalBytesReceived === record.bytesConsumed + record.bytesDiscarded &&
       record.entropyBits === 128 &&
       record.rejectionCount >= 0 &&
       record.requestCount === record.rejectionCount + 1 &&
       !Number.isNaN(Date.parse(record.requestTimestamp)) &&
-      !Number.isNaN(Date.parse(record.completedTimestamp))
+      !Number.isNaN(Date.parse(record.completedTimestamp)) &&
+      Date.parse(record.completedTimestamp) >= Date.parse(record.requestTimestamp)
     );
   } catch {
     return false;
@@ -105,7 +114,7 @@ export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel
     try {
       const response = await fetch("/api/select", {
         method: "POST",
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", "X-Hafez-Action": "select" },
         cache: "no-store",
       });
       const body: unknown = await response.json().catch(() => null);
@@ -242,6 +251,7 @@ export default function QryptSelector({ itemCount, interfaceKind, interfaceLabel
               className="primary-action"
               onClick={requestSelection}
               disabled={loading}
+              aria-busy={loading}
               aria-describedby="request-note"
             >
               <span className="button-gem" aria-hidden="true" />

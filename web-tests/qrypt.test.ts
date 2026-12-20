@@ -126,6 +126,15 @@ test("invalid credentials produce a safe error and never leak the token", async 
   );
 });
 
+test("Qrypt quota exhaustion preserves the provider's 403 status", async () => {
+  const fetchMock: typeof fetch = async () => jsonResponse({ detail: "quota reached" }, 403);
+  const provider = createQryptProvider(cloudEnv, fetchMock);
+  await assert.rejects(
+    () => provider.fetchBlock(),
+    (error: unknown) => error instanceof QryptError && error.statusCode === 403,
+  );
+});
+
 test("network failures do not trigger a local fallback or automatic request storm", async () => {
   let calls = 0;
   const fetchMock: typeof fetch = async () => {

@@ -1,12 +1,14 @@
 {
-  "name": "nextjs-postgresql-template",
+  "name": "hafez-quantum-selector",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:web": "tsx --test web-tests/*.test.ts",
+    "test:python": "python -m pytest -q python-tests"
   },
   "dependencies": {
     "dotenv": "17.3.1",
@@ -29,5 +31,6 @@
     "postcss": "8.5.23",
     "tailwindcss": "4.1.17",
     "typescript": "5.9.3"
-  }
+  },
+  "version": "1.1.0"
 }

@@ -117,6 +117,18 @@ def test_invalid_credentials_are_sanitized_and_never_leak_token() -> None:
     assert "private detail" not in str(caught.value)
 
 
+def test_quota_exhaustion_preserves_qrypt_403_status() -> None:
+    provider = CloudQryptProvider(
+        TOKEN,
+        CLOUD_URL,
+        get_func=lambda *a, **k: FakeResponse({"detail": "quota reached"}, 403),
+    )
+    with pytest.raises(QryptError) as caught:
+        provider.fetch_block()
+    assert caught.value.status_code == 403
+    assert "allotment" in str(caught.value)
+
+
 def test_network_failure_has_no_fallback_or_automatic_retry() -> None:
     calls = 0
 

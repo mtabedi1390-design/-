@@ -3,11 +3,31 @@ import { selections } from "@/db/schema";
 import type { SelectionRecordDTO, SelectErrorDTO } from "@/lib/api-types";
 import { asPublicError, createQryptProvider } from "@/lib/qrypt";
 import { parseItemCount, selectUniform } from "@/lib/selection";
+import { getClientRateLimitKey, consumeSelectionSlot } from "@/lib/rate-limit";
+import { validateSelectionRequest } from "@/lib/request-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+function errorResponse(message: string, status: number, retryAfter?: number) {
+  const headers = new Headers({ "Cache-Control": "no-store, max-age=0" });
+  if (retryAfter !== undefined) headers.set("Retry-After", String(retryAfter));
+  return Response.json({ error: message } satisfies SelectErrorDTO, { status, headers });
+}
+
+export async function POST(request: Request) {
+  const invalidRequest = validateSelectionRequest(request.headers);
+  if (invalidRequest) return errorResponse(invalidRequest, 403);
+
+  const rateLimit = consumeSelectionSlot(getClientRateLimitKey(request.headers));
+  if (!rateLimit.allowed) {
+    return errorResponse(
+      "Too many selection requests. Please wait before drawing another number.",
+      429,
+      rateLimit.retryAfterSeconds,
+    );
+  }
+
   try {
     const itemCount = parseItemCount(process.env.QRYPT_ITEM_COUNT ?? "495");
     const provider = createQryptProvider();
@@ -53,8 +73,6 @@ export async function POST() {
         });
         record.auditPersisted = true;
       } catch {
-        // A valid provider result remains valid even if its optional local audit
-        // record cannot be written. The response states this explicitly.
         console.error("The selection succeeded, but its optional audit record could not be saved.");
       }
     }
@@ -65,10 +83,6 @@ export async function POST() {
     });
   } catch (error) {
     const publicError = asPublicError(error);
-    const body: SelectErrorDTO = { error: publicError.message };
-    return Response.json(body, {
-      status: publicError.statusCode,
-      headers: { "Cache-Control": "no-store, max-age=0" },
-    });
+    return errorResponse(publicError.message, publicError.statusCode);
   }
 }

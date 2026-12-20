@@ -101,7 +101,8 @@ def _throw_for_status(response: requests.Response, kind: str) -> None:
         status,
         f"{service} returned HTTP {status}. No local fallback was used.",
     )
-    raise QryptError(message, 401 if status in (401, 403) else 502)
+    mapped_status = 401 if status == 401 else 403 if status == 403 else 502
+    raise QryptError(message, mapped_status)
 
 
 class CloudQryptProvider:
